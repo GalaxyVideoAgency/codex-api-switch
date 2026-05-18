@@ -10,32 +10,45 @@
     <main class="shell">
       <header class="topbar">
         <div>
-          <p class="eyebrow">Local Codex</p>
-          <h1>API Switch</h1>
+          <p class="eyebrow">本机 Codex</p>
+          <h1>API 渠道切换</h1>
         </div>
         <div class="status">
           <span class="pulse" aria-hidden="true"></span>
-          <span id="statusText">Ready</span>
+          <span id="statusText">就绪</span>
         </div>
       </header>
 
       <section class="workspace">
-        <aside class="panel editor" aria-label="Provider editor">
+        <aside class="panel editor" aria-label="渠道编辑">
           <div class="panel-head">
             <div>
-              <p class="eyebrow">Provider</p>
-              <h2>Channel</h2>
+              <p class="eyebrow">新增 / 编辑</p>
+              <h2>渠道配置</h2>
             </div>
-            <button class="icon-button" id="resetButton" type="button" title="Clear form" aria-label="Clear form">
+            <button class="icon-button" id="resetButton" type="button" title="清空表单" aria-label="清空表单">
               <span aria-hidden="true">+</span>
             </button>
+          </div>
+
+          <div class="target-app">
+            <span>目标应用</span>
+            <strong>Codex CLI</strong>
           </div>
 
           <form id="providerForm" autocomplete="off">
             <input type="hidden" id="providerId">
             <label>
-              <span>Name</span>
-              <input id="name" name="name" placeholder="newapi" required>
+              <span>渠道名称</span>
+              <input id="name" name="name" placeholder="例如：New API" required>
+            </label>
+            <label>
+              <span>渠道类型</span>
+              <select id="providerType" name="providerType">
+                <option value="codex">Codex</option>
+                <option value="claude">Claude</option>
+                <option value="custom">自定义</option>
+              </select>
             </label>
             <label>
               <span>Base URL</span>
@@ -45,28 +58,32 @@
               <span>API Key</span>
               <input id="apiKey" name="apiKey" type="password" placeholder="sk-..." autocomplete="new-password">
             </label>
-            <label>
-              <span>Model</span>
-              <input id="model" name="model" placeholder="gpt-5.5">
+            <label id="modelPresetLabel">
+              <span>模型预设</span>
+              <select id="modelPreset" name="modelPreset"></select>
+            </label>
+            <label id="customModelLabel" hidden>
+              <span>模型名称</span>
+              <input id="customModel" name="customModel" placeholder="例如：provider-model-name">
             </label>
             <div class="actions">
-              <button class="primary" type="submit">Save</button>
-              <button class="secondary" id="saveUseButton" type="button">Save & Switch</button>
+              <button class="primary" type="submit">保存渠道</button>
+              <button class="secondary" id="saveUseButton" type="button">保存并切换</button>
             </div>
           </form>
         </aside>
 
-        <section class="panel list-panel" aria-label="Saved providers">
+        <section class="panel list-panel" aria-label="已保存渠道">
           <div class="panel-head">
             <div>
-              <p class="eyebrow">Saved</p>
-              <h2>Channels</h2>
+              <p class="eyebrow">渠道列表</p>
+              <h2>已保存</h2>
             </div>
-            <button class="secondary compact" id="restoreButton" type="button">Restore</button>
+            <button class="secondary compact" id="restoreButton" type="button">恢复备份</button>
           </div>
           <div id="currentBox" class="current-box">
-            <span>Current</span>
-            <strong id="currentName">None</strong>
+            <span>当前渠道</span>
+            <strong id="currentName">未选择</strong>
           </div>
           <div id="providers" class="providers"></div>
         </section>
@@ -78,7 +95,8 @@
         <div class="provider-main">
           <div class="provider-title-row">
             <h3></h3>
-            <span class="badge">Active</span>
+            <span class="type-pill"></span>
+            <span class="badge">使用中</span>
           </div>
           <p class="url"></p>
           <div class="meta">
@@ -87,9 +105,9 @@
           </div>
         </div>
         <div class="card-actions">
-          <button class="switch-button" type="button">Switch</button>
-          <button class="ghost edit-button" type="button">Edit</button>
-          <button class="danger delete-button" type="button">Delete</button>
+          <button class="switch-button" type="button">切换</button>
+          <button class="ghost edit-button" type="button">编辑</button>
+          <button class="danger delete-button" type="button">删除</button>
         </div>
       </article>
     </template>

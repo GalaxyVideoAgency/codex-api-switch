@@ -17,6 +17,10 @@
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 body {
   margin: 0;
   min-height: 100vh;
@@ -28,7 +32,8 @@ body {
 }
 
 button,
-input {
+input,
+select {
   font: inherit;
 }
 
@@ -124,6 +129,28 @@ form {
   padding: 20px;
 }
 
+.target-app {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 16px 20px 0;
+  padding: 12px 14px;
+  border: 1px solid rgba(15, 122, 95, 0.2);
+  border-radius: 8px;
+  background: var(--soft);
+}
+
+.target-app span {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.target-app strong {
+  color: var(--brand-dark);
+}
+
 label {
   display: grid;
   gap: 7px;
@@ -132,7 +159,8 @@ label {
   font-weight: 700;
 }
 
-input {
+input,
+select {
   width: 100%;
   min-height: 42px;
   border: 1px solid var(--line);
@@ -144,6 +172,11 @@ input {
 }
 
 input:focus {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px rgba(15, 122, 95, 0.12);
+}
+
+select:focus {
   border-color: var(--brand);
   box-shadow: 0 0 0 3px rgba(15, 122, 95, 0.12);
 }
@@ -267,7 +300,8 @@ h3 {
   overflow-wrap: anywhere;
 }
 
-.badge {
+.badge,
+.type-pill {
   display: none;
   border-radius: 999px;
   padding: 3px 8px;
@@ -275,6 +309,12 @@ h3 {
   color: #fff;
   font-size: 11px;
   font-weight: 900;
+}
+
+.type-pill {
+  display: inline-flex;
+  background: #eef0ee;
+  color: #53605a;
 }
 
 .active .badge {

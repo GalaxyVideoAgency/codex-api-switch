@@ -29,6 +29,8 @@ test("quick switches codex config and auth", () => {
       "quick",
       "--name",
       "Demo API",
+      "--type",
+      "codex",
       "--base-url",
       "https://api.example.com/v1/",
       "--api-key",
@@ -54,6 +56,7 @@ test("quick switches codex config and auth", () => {
 
   const saved = JSON.parse(fs.readFileSync(path.join(store, "providers.json"), "utf8"));
   assert.equal(saved.current, "demo-api");
+  assert.equal(saved.providers["demo-api"].type, "codex");
   assert.equal(saved.providers["demo-api"].baseUrl, "https://api.example.com/v1");
 });
 

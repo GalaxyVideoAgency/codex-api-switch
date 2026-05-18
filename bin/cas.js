@@ -12,9 +12,9 @@ function usage() {
   return `codex-api-switch ${VERSION}
 
 Usage:
-  cas add [--name <name>] [--base-url <url>] [--api-key <key>] [--model <model>] [--use]
+  cas add [--name <name>] [--type <type>] [--base-url <url>] [--api-key <key>] [--model <model>] [--use]
   cas use <name>
-  cas quick [--name <name>] [--base-url <url>] [--api-key <key>] [--model <model>]
+  cas quick [--name <name>] [--type <type>] [--base-url <url>] [--api-key <key>] [--model <model>]
   cas web [--host <host>] [--port <port>]
   cas list
   cas current
@@ -196,6 +196,7 @@ function applyProvider(paths, provider) {
 function providerForOutput(provider) {
   return {
     name: provider.name,
+    type: provider.type || "custom",
     baseUrl: provider.baseUrl,
     model: provider.model || "",
     apiKeyPreview: maskSecret(provider.apiKey),
@@ -281,6 +282,7 @@ function upsertProviderFromBody(store, body) {
   const id = slugify(body.id || name);
   if (!id) throw new Error("Provider name cannot be empty.");
   const existing = store.providers[id] || {};
+  const type = normalizeProviderType(body.type || existing.type || "custom");
   const baseUrl = normalizeUrl(body.baseUrl || existing.baseUrl || "");
   const apiKey = String(body.apiKey || existing.apiKey || "").trim();
   if (!apiKey) throw new Error("API key cannot be empty.");
@@ -288,6 +290,7 @@ function upsertProviderFromBody(store, body) {
   const now = new Date().toISOString();
   store.providers[id] = {
     name: name || existing.name || id,
+    type,
     baseUrl,
     apiKey,
     model: model || undefined,
@@ -430,6 +433,7 @@ async function collectProvider(args, store, useName) {
   const id = slugify(name);
   if (!id) throw new Error("Provider name cannot be empty.");
   const existing = store.providers[id] || {};
+  const type = normalizeProviderType(args.type || existing.type || "custom");
   const baseUrl = normalizeUrl(args["base-url"] || existing.baseUrl || (await question("Base URL: ")));
   const apiKey = await readApiKey(args);
   if (!apiKey) throw new Error("API key cannot be empty.");
@@ -439,6 +443,7 @@ async function collectProvider(args, store, useName) {
     id,
     provider: {
       name,
+      type,
       baseUrl,
       apiKey,
       model: model || undefined,
@@ -448,10 +453,17 @@ async function collectProvider(args, store, useName) {
   };
 }
 
+function normalizeProviderType(type) {
+  const value = String(type || "custom").trim().toLowerCase();
+  if (["codex", "claude", "custom"].includes(value)) return value;
+  return "custom";
+}
+
 function printProvider(id, provider, active) {
   const marker = active ? "*" : " ";
+  const type = provider.type ? ` type=${provider.type}` : "";
   const model = provider.model ? ` model=${provider.model}` : "";
-  console.log(`${marker} ${id}  ${provider.baseUrl}${model}`);
+  console.log(`${marker} ${id}  ${provider.baseUrl}${type}${model}`);
 }
 
 async function main() {
