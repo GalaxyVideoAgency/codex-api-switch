@@ -8,7 +8,8 @@
   },
   "scripts": {
     "test": "node --test",
-    "start": "node ./bin/cas.js"
+    "start": "node ./bin/cas.js",
+    "web": "node ./bin/cas.js web"
   },
   "keywords": [
     "codex",

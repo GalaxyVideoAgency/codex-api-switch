@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 const fs = require("fs");
+const http = require("http");
 const os = require("os");
 const path = require("path");
 const readline = require("readline");
@@ -14,6 +15,7 @@ Usage:
   cas add [--name <name>] [--base-url <url>] [--api-key <key>] [--model <model>] [--use]
   cas use <name>
   cas quick [--name <name>] [--base-url <url>] [--api-key <key>] [--model <model>]
+  cas web [--host <host>] [--port <port>]
   cas list
   cas current
   cas remove <name>
@@ -23,11 +25,14 @@ Options:
   --api-key-stdin       Read API key from stdin.
   --codex-home <path>   Override Codex home. Default: $CODEX_HOME or ~/.codex.
   --store <path>        Override switcher store directory. Default: ~/.codex-api-switch.
+  --host <host>         Web UI host. Default: 127.0.0.1.
+  --port <port>         Web UI port. Default: 17667.
   -h, --help            Show help.
 
 Examples:
   cas quick --base-url https://api.example.com/v1 --api-key sk-...
   cas add --name openrouter --base-url https://openrouter.ai/api/v1 --api-key sk-... --model gpt-5.5 --use
+  cas web
   cas use openrouter`;
 }
 
@@ -188,6 +193,194 @@ function applyProvider(paths, provider) {
   return backups;
 }
 
+function providerForOutput(provider) {
+  return {
+    name: provider.name,
+    baseUrl: provider.baseUrl,
+    model: provider.model || "",
+    apiKeyPreview: maskSecret(provider.apiKey),
+    createdAt: provider.createdAt,
+    updatedAt: provider.updatedAt
+  };
+}
+
+function maskSecret(value) {
+  if (!value) return "";
+  if (value.length <= 10) return "********";
+  return `${value.slice(0, 4)}...${value.slice(-4)}`;
+}
+
+function storeForOutput(store) {
+  const providers = {};
+  for (const [id, provider] of Object.entries(store.providers || {})) {
+    providers[id] = providerForOutput(provider);
+  }
+  return {
+    version: store.version || 1,
+    current: store.current || null,
+    providers
+  };
+}
+
+function readRequestJson(req) {
+  return new Promise((resolve, reject) => {
+    let body = "";
+    req.on("data", (chunk) => {
+      body += chunk;
+      if (body.length > 1024 * 1024) {
+        reject(new Error("Request body is too large."));
+        req.destroy();
+      }
+    });
+    req.on("end", () => {
+      if (!body.trim()) {
+        resolve({});
+        return;
+      }
+      try {
+        resolve(JSON.parse(body));
+      } catch (_) {
+        reject(new Error("Invalid JSON body."));
+      }
+    });
+    req.on("error", reject);
+  });
+}
+
+function sendJson(res, status, payload) {
+  res.writeHead(status, {
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "no-store"
+  });
+  res.end(JSON.stringify(payload));
+}
+
+function sendFile(res, filePath) {
+  const ext = path.extname(filePath);
+  const types = {
+    ".html": "text/html; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".js": "text/javascript; charset=utf-8",
+    ".svg": "image/svg+xml"
+  };
+  fs.readFile(filePath, (error, content) => {
+    if (error) {
+      sendJson(res, error.code === "ENOENT" ? 404 : 500, { error: "File not found." });
+      return;
+    }
+    res.writeHead(200, {
+      "content-type": types[ext] || "application/octet-stream",
+      "cache-control": "no-store"
+    });
+    res.end(content);
+  });
+}
+
+function upsertProviderFromBody(store, body) {
+  const name = String(body.name || "").trim();
+  const id = slugify(body.id || name);
+  if (!id) throw new Error("Provider name cannot be empty.");
+  const existing = store.providers[id] || {};
+  const baseUrl = normalizeUrl(body.baseUrl || existing.baseUrl || "");
+  const apiKey = String(body.apiKey || existing.apiKey || "").trim();
+  if (!apiKey) throw new Error("API key cannot be empty.");
+  const model = String(body.model || existing.model || "").trim();
+  const now = new Date().toISOString();
+  store.providers[id] = {
+    name: name || existing.name || id,
+    baseUrl,
+    apiKey,
+    model: model || undefined,
+    createdAt: existing.createdAt || now,
+    updatedAt: now
+  };
+  return { id, provider: store.providers[id] };
+}
+
+function createWebServer(paths) {
+  const publicDir = path.resolve(__dirname, "../public");
+  return http.createServer(async (req, res) => {
+    try {
+      const requestUrl = new URL(req.url, "http://127.0.0.1");
+      if (requestUrl.pathname === "/api/state" && req.method === "GET") {
+        sendJson(res, 200, { ok: true, store: storeForOutput(loadStore(paths)) });
+        return;
+      }
+
+      if (requestUrl.pathname === "/api/providers" && req.method === "POST") {
+        const body = await readRequestJson(req);
+        const store = loadStore(paths);
+        const { id, provider } = upsertProviderFromBody(store, body);
+        let backups = [];
+        if (body.use) {
+          backups = applyProvider(paths, provider);
+          store.current = id;
+        }
+        saveStore(paths, store);
+        sendJson(res, 200, { ok: true, id, backups, store: storeForOutput(store) });
+        return;
+      }
+
+      if (requestUrl.pathname === "/api/use" && req.method === "POST") {
+        const body = await readRequestJson(req);
+        const id = slugify(body.id || "");
+        const store = loadStore(paths);
+        if (!id || !store.providers[id]) throw new Error("Unknown provider.");
+        const backups = applyProvider(paths, store.providers[id]);
+        store.current = id;
+        saveStore(paths, store);
+        sendJson(res, 200, { ok: true, id, backups, store: storeForOutput(store) });
+        return;
+      }
+
+      if (requestUrl.pathname.startsWith("/api/providers/") && req.method === "DELETE") {
+        const id = slugify(decodeURIComponent(requestUrl.pathname.slice("/api/providers/".length)));
+        const store = loadStore(paths);
+        if (!id || !store.providers[id]) throw new Error("Unknown provider.");
+        delete store.providers[id];
+        if (store.current === id) store.current = null;
+        saveStore(paths, store);
+        sendJson(res, 200, { ok: true, store: storeForOutput(store) });
+        return;
+      }
+
+      if (requestUrl.pathname === "/api/restore" && req.method === "POST") {
+        const restored = restoreLatest(paths);
+        sendJson(res, 200, { ok: true, restored });
+        return;
+      }
+
+      if (req.method !== "GET") {
+        sendJson(res, 405, { error: "Method not allowed." });
+        return;
+      }
+
+      const requested = requestUrl.pathname === "/" ? "/index.html" : requestUrl.pathname;
+      const filePath = path.resolve(publicDir, `.${requested}`);
+      if (!filePath.startsWith(publicDir)) {
+        sendJson(res, 403, { error: "Forbidden." });
+        return;
+      }
+      sendFile(res, filePath);
+    } catch (error) {
+      sendJson(res, 400, { error: error.message });
+    }
+  });
+}
+
+function startWeb(paths, args) {
+  const host = args.host || "127.0.0.1";
+  const port = Number(args.port || 17667);
+  if (!Number.isInteger(port) || port <= 0 || port > 65535) {
+    throw new Error("Port must be between 1 and 65535.");
+  }
+  const server = createWebServer(paths);
+  server.listen(port, host, () => {
+    console.log(`Codex API Switch UI: http://${host}:${port}`);
+    console.log("Press Ctrl+C to stop.");
+  });
+}
+
 function latestBackups(paths) {
   if (!fs.existsSync(paths.backupDir)) return null;
   const files = fs.readdirSync(paths.backupDir).sort().reverse();
@@ -273,6 +466,11 @@ async function main() {
 
   if (command === "help") {
     console.log(usage());
+    return;
+  }
+
+  if (command === "web") {
+    startWeb(paths, args);
     return;
   }
 

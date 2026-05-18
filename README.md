@@ -34,7 +34,37 @@ codex-api-switch --help
 node ./bin/cas.js --help
 ```
 
+如果 `npm link` 因为 `/usr/local` 权限失败，也可以手动链接到用户目录：
+
+```bash
+mkdir -p ~/.local/bin
+ln -sf "$(pwd)/bin/cas.js" ~/.local/bin/cas
+ln -sf "$(pwd)/bin/cas.js" ~/.local/bin/codex-api-switch
+```
+
 ## 使用
+
+### 可视化界面
+
+启动本地界面：
+
+```bash
+cas web
+```
+
+然后打开：
+
+```text
+http://127.0.0.1:17667
+```
+
+如需指定端口：
+
+```bash
+cas web --port 18080
+```
+
+### 命令行
 
 快速输入并立即切换：
 

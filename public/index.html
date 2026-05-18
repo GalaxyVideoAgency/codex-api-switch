@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Codex API Switch</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Local Codex</p>
+          <h1>API Switch</h1>
+        </div>
+        <div class="status">
+          <span class="pulse" aria-hidden="true"></span>
+          <span id="statusText">Ready</span>
+        </div>
+      </header>
+
+      <section class="workspace">
+        <aside class="panel editor" aria-label="Provider editor">
+          <div class="panel-head">
+            <div>
+              <p class="eyebrow">Provider</p>
+              <h2>Channel</h2>
+            </div>
+            <button class="icon-button" id="resetButton" type="button" title="Clear form" aria-label="Clear form">
+              <span aria-hidden="true">+</span>
+            </button>
+          </div>
+
+          <form id="providerForm" autocomplete="off">
+            <input type="hidden" id="providerId">
+            <label>
+              <span>Name</span>
+              <input id="name" name="name" placeholder="newapi" required>
+            </label>
+            <label>
+              <span>Base URL</span>
+              <input id="baseUrl" name="baseUrl" placeholder="https://api.example.com/v1" required>
+            </label>
+            <label>
+              <span>API Key</span>
+              <input id="apiKey" name="apiKey" type="password" placeholder="sk-..." autocomplete="new-password">
+            </label>
+            <label>
+              <span>Model</span>
+              <input id="model" name="model" placeholder="gpt-5.5">
+            </label>
+            <div class="actions">
+              <button class="primary" type="submit">Save</button>
+              <button class="secondary" id="saveUseButton" type="button">Save & Switch</button>
+            </div>
+          </form>
+        </aside>
+
+        <section class="panel list-panel" aria-label="Saved providers">
+          <div class="panel-head">
+            <div>
+              <p class="eyebrow">Saved</p>
+              <h2>Channels</h2>
+            </div>
+            <button class="secondary compact" id="restoreButton" type="button">Restore</button>
+          </div>
+          <div id="currentBox" class="current-box">
+            <span>Current</span>
+            <strong id="currentName">None</strong>
+          </div>
+          <div id="providers" class="providers"></div>
+        </section>
+      </section>
+    </main>
+
+    <template id="providerTemplate">
+      <article class="provider-card">
+        <div class="provider-main">
+          <div class="provider-title-row">
+            <h3></h3>
+            <span class="badge">Active</span>
+          </div>
+          <p class="url"></p>
+          <div class="meta">
+            <span class="model"></span>
+            <span class="key"></span>
+          </div>
+        </div>
+        <div class="card-actions">
+          <button class="switch-button" type="button">Switch</button>
+          <button class="ghost edit-button" type="button">Edit</button>
+          <button class="danger delete-button" type="button">Delete</button>
+        </div>
+      </article>
+    </template>
+
+    <script src="/app.js"></script>
+  </body>
+</html>
