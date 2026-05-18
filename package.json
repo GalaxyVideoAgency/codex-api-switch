@@ -1,0 +1,22 @@
+{
+  "name": "codex-api-switch",
+  "version": "0.1.0",
+  "description": "A tiny CLI for switching Codex API base URLs and API keys.",
+  "bin": {
+    "cas": "./bin/cas.js",
+    "codex-api-switch": "./bin/cas.js"
+  },
+  "scripts": {
+    "test": "node --test",
+    "start": "node ./bin/cas.js"
+  },
+  "keywords": [
+    "codex",
+    "api",
+    "switch"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -1,0 +1,8 @@
+node_modules/
+npm-debug.log*
+.DS_Store
+
+# Local switcher data. API keys live here when the tool is used.
+.codex-api-switch/
+providers.json
+backups/
